@@ -24,6 +24,9 @@ for a real dip and rides the recovery:
 * Second leg: while holding, if the close falls to 140 bps or more
   below the average, spend the remaining cash. Averaging down only
   after the first leg is in keeps the average entry near the dip.
+  Never in the last 120 bars: a late average-down has no time to
+  earn back its round-trip cost before the final flatten, for the
+  same reason no new buys open there.
 * Exits, measured against the blended average entry price (recomputed
   every bar from the account's cost basis and quantity):
     - take profit at +250 bps,
@@ -138,8 +141,11 @@ class Bot:
         if close > self.peak:
             self.peak = close
 
-        # Second leg: average down on a deeper dip.
+        # Second leg: average down on a deeper dip, but never in the
+        # last 120 bars — a late average-down has no time to earn
+        # back its round-trip cost before the final flatten.
         if (not self.bought_second and cash >= MIN_NOTIONAL
+                and seq <= TOTAL_BARS - NO_BUY_LAST_BARS
                 and self._dip_bps_at_least(close, DIP2_BPS)):
             self.bought_second = True
             return [self._buy(cash)]
